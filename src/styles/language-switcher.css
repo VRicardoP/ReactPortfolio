@@ -1,3 +1,7 @@
+:root {
+  --lang-switcher-size: 40px;
+}
+
 .language-switcher {
   position: fixed;
   top: 20px;
@@ -7,8 +11,8 @@
 }
 
 .language-switcher-btn {
-  width: 40px;
-  height: 40px;
+  width: var(--lang-switcher-size);
+  height: var(--lang-switcher-size);
   border-radius: 50%;
   border: 1px solid rgba(var(--theme-primary-rgb, 0, 255, 255), 0.5);
   background: rgba(0, 0, 0, 0.85);

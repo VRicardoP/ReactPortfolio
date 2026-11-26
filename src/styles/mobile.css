@@ -6,6 +6,9 @@
    de los móviles sin marco (index.html pide viewport-fit=cover). */
 :root {
     --mobile-nav-height: 56px;
+    --mobile-nav-padding-x: 12px;
+    --mobile-nav-btn-size: 44px;
+    --mobile-nav-gap: 4px;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -271,7 +274,7 @@ html[data-layout="compact"] body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--safe-top) 12px 0;
+    padding: var(--safe-top) var(--mobile-nav-padding-x) 0;
     background: rgba(0, 0, 0, 0.92);
     border-bottom: 1px solid rgba(var(--theme-primary-rgb, 0, 255, 255), 0.2);
     z-index: 999;
@@ -288,18 +291,32 @@ html[data-layout="compact"] body {
     text-overflow: ellipsis;
     flex: 1;
     margin: 0 8px;
+    /* Hueco para el selector de idioma, que flota encima de la cabecera. */
+    margin-right: calc(var(--lang-switcher-size) + 8px);
+}
+
+/* El selector de idioma es global y fijo (top/right 20px). En la cabecera
+   compacta se centra en su alto y, si hay botón de menú, se coloca a su
+   izquierda: antes lo tapaba. */
+html[data-layout="compact"] .language-switcher {
+    top: calc(var(--safe-top) + (var(--mobile-nav-height) - var(--lang-switcher-size)) / 2);
+    right: var(--mobile-nav-padding-x);
+}
+
+html[data-layout="compact"]:has(.mobile-nav-actions) .language-switcher {
+    right: calc(var(--mobile-nav-padding-x) + var(--mobile-nav-btn-size) + var(--mobile-nav-gap));
 }
 
 .mobile-nav-actions {
     display: flex;
-    gap: 4px;
+    gap: var(--mobile-nav-gap);
     align-items: center;
     flex-shrink: 0;
 }
 
 .mobile-nav-btn {
-    width: 44px;
-    height: 44px;
+    width: var(--mobile-nav-btn-size);
+    height: var(--mobile-nav-btn-size);
     border: none;
     background: transparent;
     color: var(--theme-primary, #00ffff);
