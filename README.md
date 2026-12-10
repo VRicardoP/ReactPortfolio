@@ -23,10 +23,10 @@ Built with a desktop OS metaphor: draggable, resizable floating windows, 6 immer
 - **Analytics** — visitor stats, interactive map, chat statistics, interaction heatmap
 - **Job Board** — 20 job sources in a tabbed interface with sort, pagination, and cache age badges
 - **AI Job Match** — complete canonical Core feed with per-portal and remote-only filters; Skills Gap shows missing skills
-- **Kanban Pipeline** — drag-and-drop job application tracker (saved → applied → interview → offer → rejected)
+- **Kanban Pipeline** — drag-and-drop job application tracker (interested → saved → applied → phone screen → technical → offer → rejected)
 - **AI CV / Cover Letter** — generate, preview, and download PDF/JSON documents adapted to each job offer
 - **Saved Searches** — store and re-run job search configurations
-- **SSE Notifications** — real-time alerts for new visitors, chat messages, and job cache updates
+- **SSE Notifications** — real-time alerts for new visitors and chat messages
 
 ## Tech Stack
 
@@ -38,10 +38,10 @@ Built with a desktop OS metaphor: draggable, resizable floating windows, 6 immer
 | Maps | React-Leaflet + OpenStreetMap |
 | Charts | Chart.js + react-chartjs-2 |
 | Routing | React Router v7 |
-| State | React Context API (split state/callbacks) |
+| State | React Context API |
 | i18n | react-i18next (6 locales) |
-| Testing | Vitest + @testing-library/react (416 tests in 44 files) |
-| E2E | Playwright (18 tests) |
+| Testing | Vitest + @testing-library/react (535 tests in 67 files, `vitest list` 2026-12-10) |
+| E2E | Playwright (61 tests in 6 files) |
 | Styles | Pure CSS (no CSS-in-JS) |
 | Hosting | Cloudflare Pages |
 
@@ -55,7 +55,7 @@ cd reactportfolio-front
 # Install dependencies
 npm install
 
-# Configure environment (optional — defaults to http://127.0.0.1:8001)
+# Configure environment (optional — unset, requests go through the Vite proxy to http://127.0.0.1:8001)
 cp .env.example .env
 # Set VITE_API_BASE_URL to your backend URL
 
@@ -76,7 +76,7 @@ npm run build
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `VITE_API_BASE_URL` | Backend API base URL | `http://127.0.0.1:8001` |
+| `VITE_API_BASE_URL` | Backend API base URL | unset: relative URLs, proxied by Vite to `http://127.0.0.1:8001` |
 
 > When deploying to Cloudflare Pages, set `VITE_API_BASE_URL` in the project's environment variables and trigger a new deployment.
 
@@ -127,6 +127,5 @@ frontend/
 - All 25 windows lazy-loaded via `React.lazy` + `Suspense`
 - Manual Vite chunks: `vendor-react`, `vendor-three`, `vendor-particles`, `vendor-charts`, `vendor-maps`
 - Main bundle: ~210KB gzipped
-- `WindowContext` split into state and callbacks contexts — callback consumers don't re-render on state changes
 - Job data normalized at fetch time, eliminating O(2400) render-time operations
 - `backdrop-filter` removed during drag via `.dragging` class for smooth 60fps performance
