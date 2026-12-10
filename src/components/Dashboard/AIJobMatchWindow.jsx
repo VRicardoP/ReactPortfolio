@@ -18,26 +18,6 @@ import { SOURCE_COLOR_MAP } from '../../config/jobSources';
 import { WINDOW_SIZES } from '../../config/windowSizes';
 import '../../styles/ai-match.css';
 
-// Da el texto que se muestra mientras el análisis corre en el servidor,
-// según en qué fase va (comparando ofertas, puntuando con IA, terminando...).
-/** i18n label for the current background-analysis stage. */
-const stageLabel = (t, progress) => {
-    switch (progress?.stage) {
-        case 'embedding':
-            return t('dashboard.aiMatch.progressEmbedding', {
-                done: progress.jobs_done, total: progress.jobs_total,
-            });
-        case 'rerank':
-            return t('dashboard.aiMatch.progressRerank', {
-                done: progress.batches_done, total: progress.batches_total,
-            });
-        case 'finalize':
-            return t('dashboard.aiMatch.progressFinalize');
-        default:
-            return t('dashboard.aiMatch.progressCollect');
-    }
-};
-
 // Componente principal de la ventana: solo pinta la interfaz, toda la
 // lógica (analizar, filtrar, paginar, traducir, marcar habilidades) viene
 // de los hooks useAIJobMatch, useJobApplication y useSkillsGap.
@@ -50,7 +30,6 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
         metadata,
         dataSource,
         loading,
-        progress,
         error,
         runAnalysis,
         page,
@@ -203,22 +182,11 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                     </div>
                 )}
 
-                {/* Mientras se analiza: barra de progreso real que viene del
-                    servidor (no es una animación falsa). */}
-                {/* Loading state: real progress of the server-side background run */}
+                {/* Mientras se relee el feed del núcleo (ya calculado). */}
                 {loading && (
                     <div className="ai-match-loading">
-                        <div className="ai-match-progress-track">
-                            <div
-                                className="ai-match-progress-fill"
-                                style={{
-                                    width: `${progress?.percent ?? 0}%`,
-                                    backgroundColor: theme.primary,
-                                }}
-                            />
-                        </div>
                         <span className="ai-match-progress-label" style={{ color: theme.textHighlight }}>
-                            {progress?.percent ?? 0}% — {stageLabel(t, progress)}
+                            {t('dashboard.aiMatch.progressCollect')}
                         </span>
                         <span className="ai-match-stage-info">
                             {t('dashboard.aiMatch.stageInfo')}

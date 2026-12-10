@@ -3,8 +3,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { showToast } from '../components/UI/Toast';
-import i18n from '../i18n';
 
 const HEARTBEAT_MS = 25_000;
 const INACTIVITY_MS = HEARTBEAT_MS * 3;
@@ -91,15 +89,7 @@ export const useSSEEvents = () => {
                         if (!line.startsWith('data: ')) continue;
                         try {
                             const message = JSON.parse(line.slice(6));
-                            const payload = message?.data ?? {};
                             reconnectAttemptsRef.current = 0;
-                            if (message.type === 'new_jobs' && payload.source && payload.count) {
-                                const sourceName = payload.source.charAt(0).toUpperCase() + payload.source.slice(1);
-                                showToast(i18n.t('dashboard.newJobs.toast', {
-                                    count: payload.count,
-                                    source: sourceName,
-                                }), 4000);
-                            }
                             if (message.type === 'new_visitor' || message.type === 'new_chat') {
                                 window.dispatchEvent(new CustomEvent('dashboard-data-stale', {
                                     detail: { scope: message.type },

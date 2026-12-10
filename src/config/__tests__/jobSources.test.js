@@ -66,13 +66,10 @@ describe('job source handover', () => {
     expect(CORE_SOURCE_BY_KEY).toEqual(CORE_SOURCES)
   })
 
-  it('keeps legacy paths only for Portfolio-owned sources', () => {
+  it('exposes no per-source URL: the panel reads /dashboard/job-sources', () => {
+    // Fase 5.1: las rutas `/{fuente}-jobs/recent` se retiraron del backend.
     for (const item of JOB_SOURCES) {
-      if (Object.hasOwn(CORE_SOURCE_BY_KEY, item.key)) {
-        expect(item).not.toHaveProperty('urlPath')
-      } else {
-        expect(item.urlPath).toMatch(/^\/api\/v1\/.+-jobs\/recent$/)
-      }
+      expect(item).not.toHaveProperty('urlPath')
     }
   })
 

@@ -28,7 +28,7 @@ const RESULTS = [
 
 vi.mock('../../../hooks/useAIJobMatch', () => ({
     default: () => ({
-        results: RESULTS, metadata: { total_time_ms: 0 }, dataSource: 'composite', loading: false, progress: null, error: null,
+        results: RESULTS, metadata: { total_time_ms: 0 }, dataSource: 'composite', loading: false, error: null,
         runAnalysis: vi.fn(), page: 0, totalPages: 1, pagedResults: RESULTS, prevPage: vi.fn(), nextPage: vi.fn(),
         expandedId: null, toggleExpanded: vi.fn(), translatedTitles: {}, translating: false, translateTitles: vi.fn(),
         activeTab: 'results', selectTab: vi.fn(), llmUnavailable: false,

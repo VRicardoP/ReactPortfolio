@@ -8,11 +8,9 @@ vi.mock('../../config/api', () => ({
   ADMIN_BACKEND_URL: 'http://test',
   ADMIN_HEADERS: { 'ngrok-skip-browser-warning': 'true' },
 }))
-vi.mock('../../components/UI/Toast', () => ({ showToast: vi.fn() }))
 
 import { useSSEEvents } from '../useSSEEvents'
 import { useAuth } from '../../context/AuthContext'
-import { showToast } from '../../components/UI/Toast'
 
 const pendingResponse = () => ({
   ok: true,
@@ -58,19 +56,6 @@ describe('useSSEEvents', () => {
     unmount()
 
     expect(abortSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows a toast for new jobs', async () => {
-    const authenticatedFetch = vi.fn().mockResolvedValue(eventResponse({
-      type: 'new_jobs',
-      data: { source: 'remotive', count: 5 },
-      timestamp: '2024-01-01T00:00:00Z',
-    }))
-    useAuth.mockReturnValue({ authenticatedFetch, isAuthenticated: true })
-
-    const { unmount } = renderHook(() => useSSEEvents())
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.any(String), 4000))
-    unmount()
   })
 
   it('marks dashboard data stale for visitor events', async () => {
