@@ -508,9 +508,6 @@
       "hint": "Configura los filtros y pulsa Buscar para encontrar ofertas en todas las fuentes",
       "errorSearch": "Error en la búsqueda"
     },
-    "newJobs": {
-      "toast": "{{count}} nuevos empleos de {{source}}"
-    },
     "aiMatch": {
       "title": "AI Job Match",
       "runAnalysis": "Actualizar",
@@ -541,9 +538,6 @@
       "skillRemoved": "Skill eliminado de tu CV",
       "skillToggleError": "Error al actualizar el skill",
       "progressCollect": "Recopilando ofertas…",
-      "progressEmbedding": "Codificando ofertas {{done}}/{{total}}",
-      "progressRerank": "Evaluación IA — lote {{done}}/{{total}}",
-      "progressFinalize": "Finalizando…",
       "computedAt": "Análisis de las {{time}}",
       "noDescription": "Esta fuente no publica la descripción — abre la oferta en el portal."
     },
