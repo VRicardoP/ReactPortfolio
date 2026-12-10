@@ -90,7 +90,9 @@ export const useSSEEvents = () => {
                         try {
                             const message = JSON.parse(line.slice(6));
                             reconnectAttemptsRef.current = 0;
-                            if (message.type === 'new_visitor' || message.type === 'new_chat') {
+                            // El backend emite `new_chat_question` (services/chat_service.py);
+                            // aquí se escuchaba `new_chat` y el chat nunca refrescaba el panel.
+                            if (message.type === 'new_visitor' || message.type === 'new_chat_question') {
                                 window.dispatchEvent(new CustomEvent('dashboard-data-stale', {
                                     detail: { scope: message.type },
                                 }));

@@ -75,6 +75,23 @@ describe('useSSEEvents', () => {
     window.removeEventListener('dashboard-data-stale', listener)
   })
 
+  it('marks dashboard data stale for the chat event the backend really emits', async () => {
+    const authenticatedFetch = vi.fn().mockResolvedValue(eventResponse({
+      type: 'new_chat_question',
+      data: { question: 'hi', country: 'CH' },
+      timestamp: '2024-01-01T00:00:00Z',
+    }))
+    useAuth.mockReturnValue({ authenticatedFetch, isAuthenticated: true })
+    const listener = vi.fn()
+    window.addEventListener('dashboard-data-stale', listener)
+
+    const { unmount } = renderHook(() => useSSEEvents())
+    await waitFor(() => expect(listener).toHaveBeenCalledTimes(1))
+    expect(listener.mock.calls[0][0].detail).toEqual({ scope: 'new_chat_question' })
+    unmount()
+    window.removeEventListener('dashboard-data-stale', listener)
+  })
+
   it('aborts and reconnects after eighty seconds without events', async () => {
     vi.useFakeTimers()
     const authenticatedFetch = vi.fn().mockResolvedValue(pendingResponse())
