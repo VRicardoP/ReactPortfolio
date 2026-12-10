@@ -454,9 +454,6 @@
       "hint": "フィルターを設定し、検索をクリックしてすべてのソースから求人を検索します",
       "errorSearch": "検索に失敗しました"
     },
-    "newJobs": {
-      "toast": "{{source}}から{{count}}件の新しい求人"
-    },
     "aiMatch": {
       "title": "AI求人マッチ",
       "runAnalysis": "更新",
@@ -487,9 +484,6 @@
       "skillRemoved": "スキルをCVから削除しました",
       "skillToggleError": "スキルの更新に失敗しました",
       "progressCollect": "求人を収集中…",
-      "progressEmbedding": "求人をエンコード中 {{done}}/{{total}}",
-      "progressRerank": "AI評価 — バッチ {{done}}/{{total}}",
-      "progressFinalize": "仕上げ中…",
       "computedAt": "{{time}}の分析",
       "noDescription": "この情報源では説明が公開されていません。ポータルで求人を開いてください。"
     },

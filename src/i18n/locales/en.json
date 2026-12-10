@@ -508,9 +508,6 @@
       "hint": "Set filters and click Search to find jobs across all sources",
       "errorSearch": "Search failed"
     },
-    "newJobs": {
-      "toast": "{{count}} new jobs from {{source}}"
-    },
     "aiMatch": {
       "title": "AI Job Match",
       "runAnalysis": "Refresh",
@@ -541,9 +538,6 @@
       "skillRemoved": "Skill removed from your CV",
       "skillToggleError": "Failed to update skill",
       "progressCollect": "Collecting offers…",
-      "progressEmbedding": "Encoding offers {{done}}/{{total}}",
-      "progressRerank": "AI evaluation — batch {{done}}/{{total}}",
-      "progressFinalize": "Finalizing…",
       "computedAt": "Analysis from {{time}}",
       "noDescription": "This source does not publish the description — open the offer on the portal."
     },
