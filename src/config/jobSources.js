@@ -69,10 +69,9 @@ const makeNormalizer = ({
   };
 };
 
-const source = (key, color, options = {}, urlPath) => ({
+const source = (key, color, options = {}) => ({
   key,
   color,
-  ...(urlPath ? { urlPath } : {}),
   normalize: makeNormalizer({ key, ...options }),
 });
 
@@ -80,7 +79,7 @@ export const JOB_SOURCES = [
   source('jobicy', '#00e5ff', {
     locationFields: ['country'], tagFields: ['skills'], alwaysRemote: true,
     employmentTypeFields: ['type'],
-  }, '/api/v1/jobicy-jobs/recent'),
+  }),
   source('remotive', '#ab47bc', {
     locationDefault: 'Worldwide', alwaysRemote: true,
     employmentTypeFields: ['job_type'],
@@ -98,19 +97,19 @@ export const JOB_SOURCES = [
     remoteFields: ['job_is_remote', 'is_remote'],
     remoteValue: job => job.job_is_remote ?? job.is_remote ?? false,
     employmentTypeFields: ['job_employment_type', 'employment_type'],
-  }, '/api/v1/jsearch-jobs/recent'),
+  }),
   source('remoteok', '#00c853', {
     titleFields: ['position', 'title'], locationDefault: 'Remote',
     urlFields: ['apply_url', 'url'], alwaysRemote: true, employmentTypeFields: [],
-  }, '/api/v1/remoteok-jobs/recent'),
+  }),
   source('himalayas', '#e91e63', {
     idFields: ['id', 'guid'], companyFields: ['companyName', 'company'],
     locationDefault: job => (job.locationRestrictions || []).join(', ') || 'Remote',
     dateFields: ['pubDate', 'date'], urlFields: ['applicationLink', 'url'],
     tagFields: ['categories', 'tags'], alwaysRemote: true,
     employmentTypeFields: ['employmentType'],
-  }, '/api/v1/himalayas-jobs/recent'),
-  source('adzuna', '#ff5722', { employmentTypeFields: ['contract_type'] }, '/api/v1/adzuna-jobs/recent'),
+  }),
+  source('adzuna', '#ff5722', { employmentTypeFields: ['contract_type'] }),
   source('weworkremotely', '#9c27b0', {
     idFields: ['id', 'guid'], locationDefault: 'Remote', alwaysRemote: true,
   }),
@@ -118,17 +117,17 @@ export const JOB_SOURCES = [
   source('zentraljob', '#f44336', { locationDefault: 'Switzerland' }),
   source('swisstechjobs', '#4caf50', {
     locationDefault: 'Switzerland', employmentTypeFields: [],
-  }, '/api/v1/swisstechjobs-jobs/recent'),
+  }),
   source('ictjobs', '#ffc107', {
     locationDefault: 'Switzerland',
     employmentTypeFields: ['employment_type', 'prof_group'],
-  }, '/api/v1/ictjobs-jobs/recent'),
-  source('swissdevjobs', '#009688', { locationDefault: 'Switzerland' }, '/api/v1/swissdevjobs-jobs/recent'),
-  source('jobscout24', '#3f51b5', { locationDefault: 'Switzerland' }, '/api/v1/jobscout24-jobs/recent'),
+  }),
+  source('swissdevjobs', '#009688', { locationDefault: 'Switzerland' }),
+  source('jobscout24', '#3f51b5', { locationDefault: 'Switzerland' }),
   source('dynamitejobs', '#8bc34a', {
     locationDefault: 'Worldwide', alwaysRemote: true,
-  }, '/api/v1/dynamitejobs-jobs/recent'),
-  source('jobroom', '#c62828', { locationDefault: 'Switzerland' }, '/api/v1/jobroom-jobs/recent'),
+  }),
+  source('jobroom', '#c62828', { locationDefault: 'Switzerland' }),
   source('thehub', '#1de9b6', { locationDefault: 'Remote', alwaysRemote: true }),
   source('jobgether', '#7c4dff', { locationDefault: 'Remote', alwaysRemote: true }),
   source('nav', '#0d47a1', { locationDefault: 'Norway' }),

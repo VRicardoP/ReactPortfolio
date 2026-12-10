@@ -2,9 +2,9 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import useAIJobMatch, { ALL_MATCH_SOURCES, TAB_RESULTS, TAB_SKILLS_GAP } from '../useAIJobMatch'
 
-// Characterization tests for the AI match hook: async analysis lifecycle
-// (start + progress polling + persisted result), pagination, translation
-// cache and guarded tabs.
+// Characterization tests for the AI match hook: core feed lifecycle
+// (persisted result + start re-read, no progress polling), pagination,
+// translation cache and guarded tabs.
 
 const mockAuthenticatedFetch = vi.fn()
 
@@ -50,7 +50,6 @@ const routeFetch = (routes) => {
 
 const idleMountRoutes = [
   ['/analyze/result', noStoredResult()],
-  ['/analyze/progress', okJson({ state: 'idle' })],
 ]
 
 describe('useAIJobMatch', () => {
@@ -77,7 +76,6 @@ describe('useAIJobMatch', () => {
   it('loads the persisted result automatically on mount', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(3), { total_jobs_analyzed: 3, computed_at: '2026-07-19T10:00:00Z' })],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => {
@@ -87,31 +85,10 @@ describe('useAIJobMatch', () => {
     expect(result.current.loading).toBe(false)
   })
 
-  it('attaches to an already-running analysis on mount and loads its result', async () => {
-    // Mount check sees 'running'; the follow-up poll sees 'done'
-    let progressCalls = 0
+  it('runAnalysis re-reads the core feed from the start response and stores results', async () => {
     routeFetch([
-      ['/analyze/result', () =>
-        progressCalls < 2 ? noStoredResult() : storedResult(makeJobs(2))],
-      ['/analyze/progress', () => {
-        progressCalls += 1
-        return progressCalls === 1
-          ? okJson({ state: 'running', stage: 'embedding', percent: 40, jobs_done: 800, jobs_total: 2000 })
-          : okJson({ state: 'done', percent: 100 })
-      }],
-    ])
-    const { result } = renderHook(() => useAIJobMatch())
-    await waitFor(() => {
-      expect(result.current.results).toHaveLength(2)
-    })
-    expect(result.current.loading).toBe(false)
-  })
-
-  it('runAnalysis starts the background run, polls to done and stores results', async () => {
-    routeFetch([
-      ['/analyze/start', okJson({ status: 'started' })],
-      ['/analyze/result', storedResult(makeJobs(3), { total_jobs_analyzed: 3, total_time_ms: 1200 })],
-      ['/analyze/progress', okJson({ state: 'done', percent: 100 })],
+      ['/analyze/start', okJson({ status: 'cached', source: 'core', data: { results: makeJobs(3), metadata: { total_jobs_analyzed: 3, total_time_ms: 1200 } } })],
+      ['/analyze/result', noStoredResult()],
     ])
     const { result } = renderHook(() => useAIJobMatch())
 
@@ -135,7 +112,6 @@ describe('useAIJobMatch', () => {
     // Seed 15 results via mount, move to page 1
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(15))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(15))
@@ -154,23 +130,9 @@ describe('useAIJobMatch', () => {
     expect(result.current.page).toBe(1) // page NOT reset on error
   })
 
-  it('a background run ending in error surfaces the server error message', async () => {
-    routeFetch([
-      ['/analyze/start', okJson({ status: 'started' })],
-      ['/analyze/progress', okJson({ state: 'error', error: 'No cached jobs to analyze' })],
-    ])
-    const { result } = renderHook(() => useAIJobMatch())
-    await act(async () => {
-      await result.current.runAnalysis()
-    })
-    expect(result.current.error).toBe('No cached jobs to analyze')
-    expect(result.current.loading).toBe(false)
-  })
-
   it('paginates with AI_MATCH_PAGE_SIZE slices', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(25))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(25))
@@ -195,7 +157,6 @@ describe('useAIJobMatch', () => {
     ];
     routeFetch([
       ['/analyze/result', storedResult(jobs)],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ]);
     const { result } = renderHook(() => useAIJobMatch());
     await waitFor(() => expect(result.current.results).toHaveLength(4));
@@ -226,7 +187,6 @@ describe('useAIJobMatch', () => {
   it('translateTitles posts only untranslated titles of the current page and merges additively', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(2))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
       ['/translate-titles', okJson({ translations: { 'Job 0': 'Trabajo 0' } })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
@@ -263,7 +223,6 @@ describe('useAIJobMatch', () => {
   it('translateTitles is a no-op when every title on the page is already translated', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(1))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
       ['/translate-titles', okJson({ translations: { 'Job 0': 'X' } })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
@@ -283,7 +242,6 @@ describe('useAIJobMatch', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(1))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(1))
@@ -303,7 +261,6 @@ describe('useAIJobMatch', () => {
   it('selectTab blocks Skills Gap while the LLM is unavailable', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(2, { llm_unavailable: true }))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(2))
@@ -316,7 +273,6 @@ describe('useAIJobMatch', () => {
   it('forces back to Results if the LLM becomes unavailable while Skills Gap is open', async () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(2))],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(2))
@@ -325,9 +281,7 @@ describe('useAIJobMatch', () => {
 
     // Re-analysis returns llm_unavailable results -> effect resets the tab
     routeFetch([
-      ['/analyze/start', okJson({ status: 'started' })],
-      ['/analyze/result', storedResult(makeJobs(2, { llm_unavailable: true }))],
-      ['/analyze/progress', okJson({ state: 'done', percent: 100 })],
+      ['/analyze/start', okJson({ status: 'cached', source: 'core', data: { results: makeJobs(2, { llm_unavailable: true }) } })],
     ])
     await act(async () => {
       await result.current.runAnalysis()
@@ -356,7 +310,7 @@ describe('core background feed', () => {
   it('uses the core start response without a second feed request or polling', async () => {
     routeFetch(idleMountRoutes)
     const { result } = renderHook(() => useAIJobMatch())
-    await waitFor(() => expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(1))
     mockAuthenticatedFetch.mockClear()
     routeFetch([
       ['/analyze/start', okJson({ status: 'cached', source: 'core', data: { results: makeJobs(50), metadata: { source: 'core_feed' } } })],
@@ -365,6 +319,19 @@ describe('core background feed', () => {
     expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(1)
     expect(result.current.results).toHaveLength(50)
     expect(result.current.dataSource).toBe('core')
+  })
+
+  it('never polls the legacy progress route, even when start carries no data', async () => {
+    routeFetch([
+      ['/analyze/result', noStoredResult()],
+      ['/analyze/start', okJson({ status: 'started' })],
+    ])
+    const { result } = renderHook(() => useAIJobMatch())
+    await act(async () => { await result.current.runAnalysis() })
+    const urls = mockAuthenticatedFetch.mock.calls.map(([url]) => url)
+    expect(urls.some(url => url.includes('/analyze/progress'))).toBe(false)
+    expect(result.current.loading).toBe(false)
+    expect(result.current.error).toBeNull()
   })
 
   it('an unavailable core is not represented as a successful empty feed', async () => {
@@ -376,7 +343,6 @@ describe('core background feed', () => {
   it('exposes canary fallback provenance', async () => {
     routeFetch([
       ['/analyze/result', okJson({ available: true, source: 'local_fallback', data: { results: makeJobs(1), metadata: {} } })],
-      ['/analyze/progress', okJson({ state: 'idle' })],
     ])
     const { result } = renderHook(() => useAIJobMatch())
     await waitFor(() => expect(result.current.results).toHaveLength(1))

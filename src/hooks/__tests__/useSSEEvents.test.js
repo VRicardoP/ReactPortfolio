@@ -8,11 +8,9 @@ vi.mock('../../config/api', () => ({
   ADMIN_BACKEND_URL: 'http://test',
   ADMIN_HEADERS: { 'ngrok-skip-browser-warning': 'true' },
 }))
-vi.mock('../../components/UI/Toast', () => ({ showToast: vi.fn() }))
 
 import { useSSEEvents } from '../useSSEEvents'
 import { useAuth } from '../../context/AuthContext'
-import { showToast } from '../../components/UI/Toast'
 
 const pendingResponse = () => ({
   ok: true,
@@ -60,19 +58,6 @@ describe('useSSEEvents', () => {
     expect(abortSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('shows a toast for new jobs', async () => {
-    const authenticatedFetch = vi.fn().mockResolvedValue(eventResponse({
-      type: 'new_jobs',
-      data: { source: 'remotive', count: 5 },
-      timestamp: '2024-01-01T00:00:00Z',
-    }))
-    useAuth.mockReturnValue({ authenticatedFetch, isAuthenticated: true })
-
-    const { unmount } = renderHook(() => useSSEEvents())
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.any(String), 4000))
-    unmount()
-  })
-
   it('marks dashboard data stale for visitor events', async () => {
     const authenticatedFetch = vi.fn().mockResolvedValue(eventResponse({
       type: 'new_visitor',
@@ -86,6 +71,23 @@ describe('useSSEEvents', () => {
     const { unmount } = renderHook(() => useSSEEvents())
     await waitFor(() => expect(listener).toHaveBeenCalledTimes(1))
     expect(listener.mock.calls[0][0].detail).toEqual({ scope: 'new_visitor' })
+    unmount()
+    window.removeEventListener('dashboard-data-stale', listener)
+  })
+
+  it('marks dashboard data stale for the chat event the backend really emits', async () => {
+    const authenticatedFetch = vi.fn().mockResolvedValue(eventResponse({
+      type: 'new_chat_question',
+      data: { question: 'hi', country: 'CH' },
+      timestamp: '2024-01-01T00:00:00Z',
+    }))
+    useAuth.mockReturnValue({ authenticatedFetch, isAuthenticated: true })
+    const listener = vi.fn()
+    window.addEventListener('dashboard-data-stale', listener)
+
+    const { unmount } = renderHook(() => useSSEEvents())
+    await waitFor(() => expect(listener).toHaveBeenCalledTimes(1))
+    expect(listener.mock.calls[0][0].detail).toEqual({ scope: 'new_chat_question' })
     unmount()
     window.removeEventListener('dashboard-data-stale', listener)
   })

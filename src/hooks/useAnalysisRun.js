@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-
-const POLL_INTERVAL_MS = 2500;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Gestiona exclusivamente el ciclo de vida del análisis remoto y su progreso.
+// Gestiona la lectura del feed que calcula el núcleo y su relectura a petición.
 const useAnalysisRun = (authenticatedFetch, refetchResult) => {
     const [results, setResults] = useState([]);
     const [metadata, setMetadata] = useState(null);
     const [dataSource, setDataSource] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [progress, setProgress] = useState(null);
     const [error, setError] = useState(null);
-    const sourceRef = useRef(null);
     const mountedRef = useRef(true);
 
     useEffect(() => {
@@ -25,7 +19,6 @@ const useAnalysisRun = (authenticatedFetch, refetchResult) => {
         setResults(data.results || []);
         setMetadata(data.metadata || null);
         setDataSource(source);
-        sourceRef.current = source;
     }, []);
 
     const fetchResult = useCallback(async () => {
@@ -35,84 +28,37 @@ const useAnalysisRun = (authenticatedFetch, refetchResult) => {
         return true;
     }, [installResult, refetchResult]);
 
-    const followRunningAnalysis = useCallback(async (isCancelled = () => false) => {
-        for (;;) {
-            const response = await authenticatedFetch(
-                `/api/v1/ai-match/analyze/progress`
-            );
-            const state = await response.json();
-            if (isCancelled() || !mountedRef.current) return;
-            setProgress(state);
-            if (state.state === 'done') {
-                await fetchResult();
-                return;
-            }
-            if (state.state === 'error') throw new Error(state.error || 'Analysis failed');
-            await sleep(POLL_INTERVAL_MS);
-            if (isCancelled() || !mountedRef.current) return;
-        }
-    }, [authenticatedFetch, fetchResult]);
-
     const runAnalysis = useCallback(async () => {
         setLoading(true);
         setError(null);
-        setProgress(null);
         try {
             const response = await authenticatedFetch(
                 `/api/v1/ai-match/analyze/start`,
                 { method: 'POST' }
             );
             const payload = await response.json();
-            if (payload.source === 'core' && payload.data) {
-                installResult(payload.data, 'core');
-            } else {
-                await followRunningAnalysis();
-            }
+            // El núcleo devuelve el feed ya calculado: no hay análisis que seguir.
+            if (payload.data) installResult(payload.data, payload.source);
         } catch (err) {
             if (mountedRef.current) setError(err.message || 'Analysis failed');
         } finally {
-            if (mountedRef.current) {
-                setLoading(false);
-                setProgress(null);
-            }
+            if (mountedRef.current) setLoading(false);
         }
-    }, [authenticatedFetch, followRunningAnalysis, installResult]);
+    }, [authenticatedFetch, installResult]);
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
-            try {
-                await fetchResult();
-                if (sourceRef.current === 'core') return;
-                const response = await authenticatedFetch(
-                    `/api/v1/ai-match/analyze/progress`
-                );
-                if (cancelled) return;
-                const state = await response.json();
-                if (state.state === 'running' && !cancelled) {
-                    setLoading(true);
-                    setProgress(state);
-                    try {
-                        await followRunningAnalysis(() => cancelled);
-                    } finally {
-                        if (!cancelled && mountedRef.current) {
-                            setLoading(false);
-                            setProgress(null);
-                        }
-                    }
-                }
-            } catch (err) {
-                if (!cancelled && mountedRef.current) {
-                    setError(err.message || 'Analysis unavailable');
-                }
+        fetchResult().catch((err) => {
+            if (!cancelled && mountedRef.current) {
+                setError(err.message || 'Analysis unavailable');
             }
-        })();
+        });
         return () => { cancelled = true; };
         // La carga inicial debe ejecutarse una sola vez por montaje.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    return { results, metadata, dataSource, loading, progress, error, runAnalysis };
+    return { results, metadata, dataSource, loading, error, runAnalysis };
 };
 
 export default useAnalysisRun;
