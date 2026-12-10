@@ -8,7 +8,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # ubuntu-latest pasó a 26.04 y Playwright no instala Chromium ahí: el CI
+    # llevaba en rojo desde el 16-11 sin correr los e2e. Se sube a propósito.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
