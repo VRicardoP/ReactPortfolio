@@ -10,7 +10,7 @@
 // el tiempo que el backend espera a que el núcleo responda, y la mitad o más
 // acababan en "unavailable" aunque el núcleo funcionara bien.
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   CORE_SOURCE_BY_KEY,
@@ -50,10 +50,12 @@ export const useDashboardData = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
+  const criticalGenerationRef = useRef(0);
 
   // Pide los datos más importantes del panel (estadísticas, mapa, chat) a la
   // vez; si alguno falla, lo apunta como aviso pero sigue con los demás.
   const fetchCritical = useCallback(async ({ silent = false } = {}) => {
+    const generation = (criticalGenerationRef.current += 1);
     // DT-95: el reset de `error` se hace siempre, incluso en silent.
     setError(null);
     if (!silent) setLoading(true);
@@ -63,6 +65,10 @@ export const useDashboardData = () => {
       refetchMap(),
       refetchChatAnalytics(),
     ]);
+    // Una carga superada recibe `null` de `refetch` igual que una fallida: sin
+    // esta guarda se leía como error y desmontaba el panel entero (R-30).
+    if (generation !== criticalGenerationRef.current) return;
+
     const failedSources = [];
     if (statsData === null) failedSources.push('stats');
     if (mapDataPoints === null) failedSources.push('map');
@@ -84,7 +90,9 @@ export const useDashboardData = () => {
     if (failedSources.includes('stats')) {
       setError('Failed to load dashboard data');
     }
-    if (!silent) setLoading(false);
+    // También en silent: puede haber superado a la carga inicial, que entonces
+    // ya no apaga su propio indicador.
+    setLoading(false);
   }, [refetchChatAnalytics, refetchMap, refetchStats]);
 
   // Al abrir el panel, pide primero lo importante, y luego las ofertas de
