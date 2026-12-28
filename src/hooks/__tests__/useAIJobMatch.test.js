@@ -349,3 +349,45 @@ describe('core background feed', () => {
     expect(result.current.dataSource).toBe('local_fallback')
   })
 })
+
+// R-37: la carga inicial y la relectura a petición pueden solaparse, porque el
+// botón está activo mientras la inicial sigue en vuelo.
+describe('carga inicial solapada con una relectura', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const mountWithPendingInitialLoad = (startResponder) => {
+    let initialLoad
+    const pending = new Promise((resolve, reject) => { initialLoad = { resolve, reject } })
+    routeFetch([
+      ['/analyze/result', () => pending],
+      ['/analyze/start', startResponder],
+    ])
+    const { result } = renderHook(() => useAIJobMatch())
+    return { result, initialLoad }
+  }
+
+  const freshFeed = okJson({ source: 'core', data: { results: makeJobs(3) } })
+
+  it('la carga inicial que llega tarde no pisa la relectura', async () => {
+    const { result, initialLoad } = mountWithPendingInitialLoad(freshFeed)
+    await act(() => result.current.runAnalysis())
+    await act(async () => initialLoad.resolve(storedResult(makeJobs(1))))
+    expect(result.current.results).toHaveLength(3)
+    expect(result.current.dataSource).toBe('core')
+  })
+
+  it('el fallo tardío de la carga inicial no da error sobre la relectura', async () => {
+    const { result, initialLoad } = mountWithPendingInitialLoad(freshFeed)
+    await act(() => result.current.runAnalysis())
+    await act(async () => initialLoad.reject(httpError(503)))
+    expect(result.current.results).toHaveLength(3)
+    expect(result.current.error).toBeNull()
+  })
+
+  it('si la relectura falla, la carga inicial sí se muestra', async () => {
+    const { result, initialLoad } = mountWithPendingInitialLoad(httpError(500))
+    await act(() => result.current.runAnalysis())
+    await act(async () => initialLoad.resolve(storedResult(makeJobs(1))))
+    expect(result.current.results).toHaveLength(1)
+  })
+})

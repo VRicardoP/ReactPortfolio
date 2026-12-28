@@ -555,7 +555,8 @@
       "tabFilter": "詳細フィルター",
       "tabSaved": "保存済み検索"
     },
-    "sourcesUnavailable": "{{count}} 件のデータソースが利用できません"
+    "sourcesUnavailable": "{{count}} 件のデータソースが利用できません",
+    "sourcesUnavailable_plural": "{{count}} 件のデータソースが利用できません"
   },
   "mobile": {
     "menu": "メニュー",
