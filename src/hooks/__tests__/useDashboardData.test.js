@@ -310,4 +310,33 @@ describe('useDashboardData: cargas solapadas', () => {
     expect(result.current.error).toBeNull()
     expect(result.current.warnings).toEqual([])
   })
+
+  it('un refresco que falla conserva los datos, avisa, y el siguiente bueno lo limpia', async () => {
+    vi.useFakeTimers()
+    const refresh = async () => {
+      window.dispatchEvent(new Event('dashboard-data-stale'))
+      await act(() => vi.advanceTimersByTimeAsync(3000))
+    }
+    const respondWithTotal = (total) => mockAuthenticatedFetch.mockImplementation((url) => (
+      Promise.resolve(okResponse(url === JOB_SOURCES_PATH ? { sources: {}, warnings: [] } : { total }))
+    ))
+
+    respondWithTotal(1)
+    const { result } = renderHook(() => useDashboardData())
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(result.current.stats).toEqual({ total: 1 })
+
+    mockAuthenticatedFetch.mockRejectedValue(new Error('corte de red'))
+    await refresh()
+    expect(result.current.error).toBeNull()
+    expect(result.current.stats).toEqual({ total: 1 })
+    expect(result.current.mapData).toEqual({ total: 1 })
+    expect(result.current.chatAnalytics).toEqual({ total: 1 })
+    expect(result.current.warnings).toEqual(['stats', 'map', 'chat-analytics'])
+
+    respondWithTotal(2)
+    await refresh()
+    expect(result.current.stats).toEqual({ total: 2 })
+    expect(result.current.warnings).toEqual([])
+  })
 })

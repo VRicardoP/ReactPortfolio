@@ -51,6 +51,7 @@ export const useDashboardData = () => {
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const criticalGenerationRef = useRef(0);
+  const hasStatsRef = useRef(false);
 
   // Pide los datos más importantes del panel (estadísticas, mapa, chat) a la
   // vez; si alguno falla, lo apunta como aviso pero sigue con los demás.
@@ -74,9 +75,14 @@ export const useDashboardData = () => {
     if (mapDataPoints === null) failedSources.push('map');
     if (chatAnalyticsJson === null) failedSources.push('chat-analytics');
 
-    setStats(statsData);
-    setMapData(mapDataPoints ?? []);
-    setChatAnalytics(chatAnalyticsJson ?? {
+    // Lo que falla conserva su último dato bueno; el fallo se ve en los avisos,
+    // que el siguiente refresco correcto limpia.
+    if (statsData !== null) {
+      hasStatsRef.current = true;
+      setStats(statsData);
+    }
+    setMapData(prev => mapDataPoints ?? prev ?? []);
+    setChatAnalytics(prev => chatAnalyticsJson ?? prev ?? {
       general: null,
       top_questions: [],
       timeline_daily: [],
@@ -87,7 +93,8 @@ export const useDashboardData = () => {
       ...prev.filter(k => !CRITICAL_KEYS.includes(k)),
       ...failedSources,
     ]);
-    if (failedSources.includes('stats')) {
+    // `error` desmonta el panel entero: sólo si nunca hubo nada que mostrar.
+    if (!hasStatsRef.current) {
       setError('Failed to load dashboard data');
     }
     // También en silent: puede haber superado a la carga inicial, que entonces
