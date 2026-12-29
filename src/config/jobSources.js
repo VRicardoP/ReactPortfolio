@@ -1,6 +1,7 @@
 // Registro único de las fuentes de empleo y su conversión al contrato común.
 
 import { hrefSeguro } from '../utils/safeUrl';
+import { vacancyIdOf } from '../utils/vacancyId';
 
 export const CORE_SOURCE_BY_KEY = Object.freeze({
   arbeitnow: 'arbeitnow',
@@ -50,6 +51,8 @@ const makeNormalizer = ({
     id: rawId
       ? `${key}-${rawId}`
       : `${key}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    // `id` lleva el prefijo de la fuente: el de la vacante se conserva aparte.
+    vacancyId: vacancyIdOf(job),
     title: firstTruthy(job, titleFields),
     company: firstTruthy(job, companyFields),
     location: firstTruthy(job, locationFields, locationDefault),
@@ -165,6 +168,7 @@ export function normalizeJob(job, source) {
   if (fn) return fn(job);
   return {
     id: `${source}-${job.id || Math.random()}`,
+    vacancyId: vacancyIdOf(job),
     salaryMin: firstTruthy(job, ['salary_min', 'job_min_salary', 'min_salary'], null),
     salaryMax: firstTruthy(job, ['salary_max', 'job_max_salary', 'max_salary'], null),
     publisher: firstTruthy(job, ['job_publisher', 'publisher']),

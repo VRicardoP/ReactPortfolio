@@ -7,6 +7,9 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../context/ThemeContext';
 import JobCard from '../JobCard';
+import DismissableJobList from '../dismissals/DismissableJobList';
+import useDismissAction from '../../../hooks/useDismissAction';
+import { useVisibleJobs } from '../../../context/DismissalsContext';
 
 // Format filter summary for display (pure rendering helper)
 // Convierte los filtros de una búsqueda guardada en un texto corto y legible.
@@ -40,6 +43,9 @@ const SavedSearchesPanel = memo(({ saved, jobApp }) => {
         handleFormChange, handleCreate, handleRun, handleDelete,
         expandedId, searchResults, searchLoading, resultsTotal,
     } = saved;
+    const visibleResults = useVisibleJobs(searchResults);
+    const visibleTotal = resultsTotal - (searchResults.length - visibleResults.length);
+    const dismissal = useDismissAction();
 
     return (
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -209,34 +215,44 @@ const SavedSearchesPanel = memo(({ saved, jobApp }) => {
                                         {t('dashboard.savedSearches.searching')}
                                     </div>
                                 )}
-                                {!searchLoading && searchResults.length === 0 && (
+                                {!searchLoading && visibleResults.length === 0 && (
                                     <div className="dash-status-text dash-status-text--muted" style={{ padding: '10px', fontSize: '11px' }}>
                                         {t('dashboard.savedSearches.noResults')}
                                     </div>
                                 )}
-                                {!searchLoading && searchResults.length > 0 && (
+                                {!searchLoading && visibleResults.length > 0 && (
                                     <div className="dash-label" style={{ marginBottom: '6px' }}>
-                                        {resultsTotal} {t('dashboard.savedSearches.resultsFound')}
+                                        {visibleTotal} {t('dashboard.savedSearches.resultsFound')}
                                     </div>
                                 )}
-                                {searchResults.map(job => (
-                                    <JobCard
-                                        key={`${job.source}-${job.id}`}
-                                        job={job}
-                                        variant="saved"
-                                        actions={job.url && (
-                                            <button
-                                                onClick={(event) => { event.stopPropagation(); handleOpenOffer(job); }}
-                                                className={`jobboard-apply-btn ${openedIds.has(job.id) ? 'applied' : ''}`}
-                                                style={{ padding: '2px 8px', fontSize: '10px' }}
-                                            >
-                                                {openedIds.has(job.id)
-                                                    ? t('dashboard.jobBoard.opened')
-                                                    : t('dashboard.jobBoard.viewOffer')}
-                                            </button>
-                                        )}
-                                    />
-                                ))}
+                                <DismissableJobList
+                                    jobs={visibleResults}
+                                    total={visibleTotal}
+                                    view={String(expandedId)}
+                                    dismissal={dismissal}
+                                    renderJob={(job, _index, dismissButton) => (
+                                        <JobCard
+                                            job={job}
+                                            variant="saved"
+                                            actions={(
+                                                <>
+                                                    {job.url && (
+                                                        <button
+                                                            onClick={(event) => { event.stopPropagation(); handleOpenOffer(job); }}
+                                                            className={`jobboard-apply-btn ${openedIds.has(job.id) ? 'applied' : ''}`}
+                                                            style={{ padding: '2px 8px', fontSize: '10px' }}
+                                                        >
+                                                            {openedIds.has(job.id)
+                                                                ? t('dashboard.jobBoard.opened')
+                                                                : t('dashboard.jobBoard.viewOffer')}
+                                                        </button>
+                                                    )}
+                                                    {dismissButton}
+                                                </>
+                                            )}
+                                        />
+                                    )}
+                                />
                             </div>
                         )}
                     </div>

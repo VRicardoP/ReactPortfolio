@@ -40,8 +40,8 @@ Built with a desktop OS metaphor: draggable, resizable floating windows, 6 immer
 | Routing | React Router v7 |
 | State | React Context API |
 | i18n | react-i18next (6 locales) |
-| Testing | Vitest + @testing-library/react (551 tests in 68 files, `vitest run` 2026-12-29) |
-| E2E | Playwright (61 tests in 6 files) |
+| Testing | Vitest + @testing-library/react (584 tests in 71 files, `vitest run` 2026-12-29) |
+| E2E | Playwright (97 tests in 7 files) |
 | Styles | Pure CSS (no CSS-in-JS) |
 | Hosting | Cloudflare Pages |
 

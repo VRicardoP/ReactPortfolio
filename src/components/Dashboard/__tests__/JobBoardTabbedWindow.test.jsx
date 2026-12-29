@@ -8,6 +8,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: key => key }) }));
 vi.mock('../../../context/ThemeContext', () => ({
     useTheme: () => ({ theme: { text: '#ddd', primary: '#0f0', borderLight: '#333' } }),
 }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ authenticatedFetch: vi.fn() }) }));
 vi.mock('../../Windows/FloatingWindow', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../../hooks/useJobApplication', () => ({
     default: () => ({ handleSave: vi.fn(), savedIds: new Set(), openedIds: new Set(), handleInterested: vi.fn(), interestedIds: new Set() }),
@@ -33,10 +34,11 @@ const JOBS = [
       company: 'Gamma', url: 'https://e.com/3', description_snippet: '', tags: [] },
 ];
 
+import { DismissalsProvider } from '../../../context/DismissalsContext';
 import JobBoardTabbedWindow from '../JobBoardTabbedWindow';
 
 function pintar() {
-    render(<JobBoardTabbedWindow jobData={{ arbeitnow: { _normalized: JOBS } }} />);
+    render(<JobBoardTabbedWindow jobData={{ arbeitnow: { _normalized: JOBS } }} />, { wrapper: DismissalsProvider });
 }
 
 describe('Bolsa de empleo — título comprensible y resumen', () => {

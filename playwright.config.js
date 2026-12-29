@@ -15,7 +15,7 @@ const touchScreen = (width, height, expectedLayout) => ({
     // que la carga perezosa de las ventanas superase los tiempos de espera.
   },
   metadata: { expectedLayout },
-  testMatch: /compact-layout\.spec\.js/,
+  testMatch: /(compact-layout|dismissals)\.spec\.js/,
 });
 
 export default defineConfig({

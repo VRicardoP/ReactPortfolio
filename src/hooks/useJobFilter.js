@@ -56,6 +56,8 @@ const useJobFilter = (onSaveSearch) => {
     const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(false);
     const [searched, setSearched] = useState(false);
+    // Qué búsqueda produjo `results`; «cargar más» no la cambia.
+    const [searchKey, setSearchKey] = useState(0);
 
     // Generacion de peticion: cada busqueda nueva (y el "limpiar") invalida lo
     // que siga en vuelo. Sin esto una respuesta lenta de la busqueda anterior
@@ -105,6 +107,7 @@ const useJobFilter = (onSaveSearch) => {
             const items = data.data || [];
             const meta = data.metadata || {};
             setResults(prev => (append ? [...prev, ...items] : items));
+            setSearchKey(generation);
             setTotal(meta.total ?? null);
             setNextCursor(meta.next_cursor ?? null);
             // `has_more` drives the "load more" button; a full page is the
@@ -186,6 +189,7 @@ const useJobFilter = (onSaveSearch) => {
         nextCursor,
         loading,
         searched,
+        searchKey,
         hasFilters,
         handleFilterChange,
         buildQueryParams,

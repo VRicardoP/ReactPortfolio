@@ -9,6 +9,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: key => key }) }));
 vi.mock('../../../context/ThemeContext', () => ({
     useTheme: () => ({ theme: { textHighlight: '#fff', text: '#ddd', primary: '#0f0', borderLight: '#333' } }),
 }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ authenticatedFetch: vi.fn() }) }));
 vi.mock('../../Windows/FloatingWindow', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../../hooks/useJobApplication', () => ({
     default: () => ({ handleOpenOffer: vi.fn(), openedIds: new Set(), handleInterested: vi.fn(), interestedIds: new Set(), handleSave: vi.fn(), savedIds: new Set() }),
@@ -41,16 +42,17 @@ vi.mock('../../../hooks/useAIJobMatch', () => ({
     TAB_SKILLS_GAP: 'skills_gap',
 }));
 
+import { DismissalsProvider } from '../../../context/DismissalsContext';
 import AIJobMatchWindow from '../AIJobMatchWindow';
 
 describe('AIJobMatchWindow — titulo traducido y resumen', () => {
     it('identifica el resultado combinado de Core y fuentes locales', () => {
-        render(<AIJobMatchWindow />);
+        render(<AIJobMatchWindow />, { wrapper: DismissalsProvider });
         expect(screen.getByText('dashboard.aiMatch.compositeFeed')).toBeTruthy();
     });
 
     it('muestra filtros por portal y para ofertas remotas', () => {
-        render(<AIJobMatchWindow />);
+        render(<AIJobMatchWindow />, { wrapper: DismissalsProvider });
         expect(screen.getByText('dashboard.jobBoard.tabAll')).toBeTruthy();
         expect(screen.getByText('dashboard.jobBoard.tabArbeitnow')).toBeTruthy();
         expect(screen.getByText('dashboard.jobBoard.tabJobgether')).toBeTruthy();
@@ -58,20 +60,20 @@ describe('AIJobMatchWindow — titulo traducido y resumen', () => {
     });
 
     it('muestra el titulo en ingles con su insignia, y el resumen', () => {
-        render(<AIJobMatchWindow />);
+        render(<AIJobMatchWindow />, { wrapper: DismissalsProvider });
         expect(screen.getByText(/Software Developer \(m\/f\/d\)/)).toBeTruthy();
         expect(screen.getAllByText('dashboard.aiMatch.translated').length).toBe(1);
         expect(screen.getByText('Backend role in Zurich. Python and Kubernetes. Hybrid.')).toBeTruthy();
     });
 
     it('sin titulo traducido muestra el original, y sin resumen el principio de la descripcion', () => {
-        render(<AIJobMatchWindow />);
+        render(<AIJobMatchWindow />, { wrapper: DismissalsProvider });
         expect(screen.getByText('Data Engineer')).toBeTruthy();
         expect(screen.getByText('We build pipelines for retail analytics')).toBeTruthy();
     });
 
     it('si la fuente no publica texto lo dice, en vez de dejar un hueco', () => {
-        render(<AIJobMatchWindow />);
+        render(<AIJobMatchWindow />, { wrapper: DismissalsProvider });
         expect(screen.getByText('dashboard.aiMatch.noDescription')).toBeTruthy();
     });
 });

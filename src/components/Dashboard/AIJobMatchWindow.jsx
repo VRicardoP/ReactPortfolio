@@ -3,7 +3,7 @@
 // puntuación, con pestañas de resultados y de "habilidades que faltan".
 // Toda la lógica vive en el hook useAIJobMatch (este fichero solo pinta la UI).
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import FloatingWindow from '../Windows/FloatingWindow';
 import TabBar from '../UI/TabBar';
@@ -12,11 +12,20 @@ import { useTheme } from '../../context/ThemeContext';
 import useJobApplication from '../../hooks/useJobApplication';
 import useSkillsGap from '../../hooks/useSkillsGap';
 import useAIJobMatch, { ALL_MATCH_SOURCES, TAB_RESULTS, TAB_SKILLS_GAP } from '../../hooks/useAIJobMatch';
+import useDismissAction from '../../hooks/useDismissAction';
+import { RESTORE_LATE, RESTORE_WAITING } from '../../hooks/useRestoredOffers';
+import DismissableJobList from './dismissals/DismissableJobList';
+import TrashPanel from './dismissals/TrashPanel';
 import JobCard from './JobCard';
 import { AI_MATCH_PAGE_SIZE } from './dashboardConstants';
 import { SOURCE_COLOR_MAP } from '../../config/jobSources';
 import { WINDOW_SIZES } from '../../config/windowSizes';
 import '../../styles/ai-match.css';
+import '../../styles/dashboard-forms.css';
+
+// Tope del servidor para el texto de búsqueda.
+const MAX_QUERY_LENGTH = 200;
+const TRASH_PANEL_ID = 'ai-match-trash';
 
 // Componente principal de la ventana: solo pinta la interfaz, toda la
 // lógica (analizar, filtrar, paginar, traducir, marcar habilidades) viene
@@ -52,10 +61,19 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
         activeTab,
         selectTab,
         llmUnavailable,
+        searchText = '',
+        setSearchText = () => {},
+        query = '',
+        searching = false,
+        restoredStatus = null,
     } = useAIJobMatch();
     const { handleInterested, interestedIds, handleSave, savedIds, handleOpenOffer, openedIds } =
         useJobApplication();
     const { missingSkills, addedSkills, togglingSkills, toggleSkill, lastError: skillError } = useSkillsGap(results);
+
+    const dismissal = useDismissAction();
+    const [showTrash, setShowTrash] = useState(false);
+    const onResultsTab = activeTab === TAB_RESULTS;
 
     return (
         <FloatingWindow
@@ -89,7 +107,7 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                                 : t('dashboard.aiMatch.translateTitles')}
                         </button>
                     )}
-                    {metadata && !loading && (
+                    {metadata && !loading && !query && (
                         <span className="ai-match-meta">
                             {dataSource === 'core'
                                 ? t('dashboard.aiMatch.coreFeed', { count: results.length })
@@ -141,6 +159,40 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                         ]}
                     />
                 )}
+
+                {/* Buscador del feed y papelera. */}
+                {onResultsTab && (
+                    <div className="ai-match-search">
+                        <input
+                            type="search"
+                            className="dash-input"
+                            value={searchText}
+                            onChange={(event) => setSearchText(event.target.value)}
+                            maxLength={MAX_QUERY_LENGTH}
+                            placeholder={t('dashboard.aiMatch.searchPlaceholder')}
+                            aria-label={t('dashboard.aiMatch.searchLabel')}
+                        />
+                        <button
+                            type="button"
+                            className="dismissal-btn"
+                            aria-expanded={showTrash}
+                            aria-controls={showTrash ? TRASH_PANEL_ID : undefined}
+                            onClick={() => setShowTrash(shown => !shown)}
+                        >
+                            {t('dashboard.dismissals.trash')}
+                        </button>
+                        <span role="status" className="ai-match-search-status">
+                            {searching && t('dashboard.aiMatch.searching')}
+                            {!searching && query && !error
+                                && t('dashboard.aiMatch.searchMatches', { count: results.length })}
+                        </span>
+                    </div>
+                )}
+                {onResultsTab && showTrash && <TrashPanel id={TRASH_PANEL_ID} dismissal={dismissal} />}
+                <div role="status" className="ai-match-search-status">
+                    {restoredStatus === RESTORE_WAITING && t('dashboard.dismissals.returning')}
+                    {restoredStatus === RESTORE_LATE && t('dashboard.dismissals.returnLate')}
+                </div>
 
                 {/* Barra de filtros: pestañas por fuente de empleo (todas/Jobicy/...)
                     y una casilla para ver solo ofertas remotas. */}
@@ -198,9 +250,9 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
 
                 {/* Mensaje cuando todavía no hay ningún resultado que mostrar. */}
                 {/* No results placeholder */}
-                {!loading && !error && results.length === 0 && (
+                {!loading && !searching && !error && results.length === 0 && (
                     <div className="ai-match-empty" style={{ color: theme.text }}>
-                        {t('dashboard.aiMatch.noResults')}
+                        {query ? t('dashboard.aiMatch.noSearchMatches') : t('dashboard.aiMatch.noResults')}
                     </div>
                 )}
 
@@ -208,9 +260,9 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                     puntuación de IA, insignia de encaje, y botones para
                     marcar interés, guardar o abrir la oferta. */}
                 {/* Results tab */}
-                {results.length > 0 && activeTab === TAB_RESULTS && (
+                {onResultsTab && (
                     <>
-                        <Pager
+                        {results.length > 0 && <Pager
                             page={page}
                             totalPages={totalPages}
                             onPageChange={(next) => next < page ? prevPage() : nextPage()}
@@ -223,16 +275,20 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                                 border: `1px solid ${theme.primary}`,
                                 color: theme.primary,
                             }}
-                        />
+                        />}
 
-                        <div className="ai-match-results">
-                            {pagedResults.map((job, idx) => {
+                        <DismissableJobList
+                            className="ai-match-results"
+                            jobs={pagedResults}
+                            total={filteredResults.length}
+                            view={`${query}|${sourceFilter}|${remoteOnly}|${page}`}
+                            dismissal={dismissal}
+                            renderJob={(job, idx, dismissButton) => {
                                 const globalIdx = page * AI_MATCH_PAGE_SIZE + idx;
                                 const isExpanded = expandedId === globalIdx;
 
                                 return (
                                     <JobCard
-                                        key={`${job.source}-${job.id}-${globalIdx}`}
                                         job={job}
                                         variant="match"
                                         translatedTitle={translatedTitles[job.title]}
@@ -268,12 +324,13 @@ const AIJobMatchWindow = memo(({ initialPosition }) => {
                                                             : t('dashboard.jobBoard.viewOffer')}
                                                     </button>
                                                 )}
+                                                {dismissButton}
                                             </>
                                         )}
                                     />
                                 );
-                            })}
-                        </div>
+                            }}
+                        />
                     </>
                 )}
 

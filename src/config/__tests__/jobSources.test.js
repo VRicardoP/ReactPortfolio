@@ -83,7 +83,8 @@ describe('job source handover', () => {
 
   it('preserves the exact legacy contract for every source', () => {
     for (const item of JOB_SOURCES) {
-      const { salaryMin, salaryMax, publisher, ...legacy } = item.normalize(FIXTURE)
+      const { salaryMin, salaryMax, publisher, vacancyId, ...legacy } = item.normalize(FIXTURE)
+      expect(vacancyId, item.key).toBeNull()
       expect(legacy, item.key).toEqual({
         ...legacyExpected(item.key),
         ...LEGACY_OVERRIDES[item.key],

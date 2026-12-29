@@ -485,7 +485,12 @@
       "skillToggleError": "スキルの更新に失敗しました",
       "progressCollect": "求人を収集中…",
       "computedAt": "{{time}}の分析",
-      "noDescription": "この情報源では説明が公開されていません。ポータルで求人を開いてください。"
+      "noDescription": "この情報源では説明が公開されていません。ポータルで求人を開いてください。",
+      "searchLabel": "マッチした求人を検索",
+      "searchPlaceholder": "職種または企業名...",
+      "searching": "検索中...",
+      "searchMatches_other": "{{count}}件一致",
+      "noSearchMatches": "検索に一致する求人はありません"
     },
     "tab": {
       "overview": "概要",
@@ -496,6 +501,7 @@
       "settings": "設定"
     },
     "schoolJobs": {
+      "search": "職種または学校名で検索",
       "emailSubject": "IT職への応募",
       "title": "学校求人モニター",
       "scrapeNow": "今すぐ検索",
@@ -555,7 +561,37 @@
       "tabFilter": "詳細フィルター",
       "tabSaved": "保存済み検索"
     },
-    "sourcesUnavailable_other": "{{count}} 件のデータソースが利用できません"
+    "sourcesUnavailable_other": "{{count}} 件のデータソースが利用できません",
+    "dismissals": {
+      "selection": "選択",
+      "selectShown_other": "表示中の{{count}}件を選択",
+      "shownOfTotal": "（全{{total}}件中{{shown}}件）",
+      "selected_other": "{{count}}件を選択中",
+      "selectOffer": "選択：{{title}}",
+      "dismiss": "除外",
+      "dismissOffer": "除外：{{title}}",
+      "dismissSelected": "選択した求人を除外",
+      "dismissed_other": "{{count}}件の求人を除外しました。",
+      "notDismissed_other": "{{count}}件は除外できませんでした。すでに公開が終了しています。",
+      "restored_other": "{{count}}件の求人を元に戻しました。",
+      "notRestored_other": "{{count}}件は元に戻せませんでした。期限切れか、すでに公開が終了しています。",
+      "undo": "元に戻す",
+      "close": "閉じる",
+      "error": "求人を更新できませんでした。もう一度お試しください。",
+      "errorRateLimit": "リクエストが多すぎます。1分ほど待ってからお試しください。",
+      "errorUnavailable": "現在サービスを利用できません。後でもう一度お試しください。",
+      "trash": "最近除外した求人",
+      "trashDesc_other": "過去{{count}}時間以内に除外した求人です。それを過ぎると元に戻せません。",
+      "trashEmpty": "最近除外した求人はありません。",
+      "trashLoading": "除外した求人を読み込み中...",
+      "trashError": "除外した求人を読み込めませんでした。",
+      "retry": "再試行",
+      "restore": "元に戻す",
+      "restoreOffer": "元に戻す：{{title}}",
+      "untitled": "タイトルなしの求人",
+      "returning": "元に戻した求人を一覧に反映しています。1分ほどかかる場合があります。",
+      "returnLate": "一部の求人はこの一覧にありません。反映に時間がかかっているか、マッチした求人に含まれていない可能性があります。"
+    }
   },
   "mobile": {
     "menu": "メニュー",

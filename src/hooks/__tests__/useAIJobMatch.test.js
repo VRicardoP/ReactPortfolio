@@ -1,5 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { DismissalsProvider } from '../../context/DismissalsContext'
 import useAIJobMatch, { ALL_MATCH_SOURCES, TAB_RESULTS, TAB_SKILLS_GAP } from '../useAIJobMatch'
 
 // Characterization tests for the AI match hook: core feed lifecycle
@@ -59,7 +60,7 @@ describe('useAIJobMatch', () => {
 
   it('starts empty on the results tab when no stored result exists', async () => {
     routeFetch(idleMountRoutes)
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => {
       expect(mockAuthenticatedFetch).toHaveBeenCalled()
     })
@@ -77,7 +78,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(3), { total_jobs_analyzed: 3, computed_at: '2026-07-19T10:00:00Z' })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => {
       expect(result.current.results).toHaveLength(3)
     })
@@ -90,7 +91,7 @@ describe('useAIJobMatch', () => {
       ['/analyze/start', okJson({ status: 'cached', source: 'core', data: { results: makeJobs(3), metadata: { total_jobs_analyzed: 3, total_time_ms: 1200 } } })],
       ['/analyze/result', noStoredResult()],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
 
     await act(async () => {
       await result.current.runAnalysis()
@@ -113,7 +114,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(15))],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(15))
     act(() => result.current.nextPage())
     expect(result.current.page).toBe(1)
@@ -134,7 +135,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(25))],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(25))
 
     expect(result.current.totalPages).toBe(3)
@@ -158,7 +159,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(jobs)],
     ]);
-    const { result } = renderHook(() => useAIJobMatch());
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider });
     await waitFor(() => expect(result.current.results).toHaveLength(4));
 
     expect(result.current.availableSources).toEqual(['jobicy', 'remotive']);
@@ -177,7 +178,7 @@ describe('useAIJobMatch', () => {
 
   it('toggleExpanded expands a global slot and collapses it on repeat', async () => {
     routeFetch(idleMountRoutes)
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     act(() => result.current.toggleExpanded(12))
     expect(result.current.expandedId).toBe(12)
     act(() => result.current.toggleExpanded(12))
@@ -189,7 +190,7 @@ describe('useAIJobMatch', () => {
       ['/analyze/result', storedResult(makeJobs(2))],
       ['/translate-titles', okJson({ translations: { 'Job 0': 'Trabajo 0' } })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(2))
 
     await act(async () => {
@@ -225,7 +226,7 @@ describe('useAIJobMatch', () => {
       ['/analyze/result', storedResult(makeJobs(1))],
       ['/translate-titles', okJson({ translations: { 'Job 0': 'X' } })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(1))
     await act(async () => {
       await result.current.translateTitles()
@@ -243,7 +244,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(1))],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(1))
 
     mockAuthenticatedFetch.mockRejectedValueOnce(new Error('boom'))
@@ -262,7 +263,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(2, { llm_unavailable: true }))],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(2))
 
     expect(result.current.llmUnavailable).toBe(true)
@@ -274,7 +275,7 @@ describe('useAIJobMatch', () => {
     routeFetch([
       ['/analyze/result', storedResult(makeJobs(2))],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(2))
     act(() => result.current.selectTab(TAB_SKILLS_GAP))
     expect(result.current.activeTab).toBe(TAB_SKILLS_GAP)
@@ -301,7 +302,7 @@ describe('core background feed', () => {
     routeFetch([
       ['/analyze/result', okJson({ available: true, source: 'core', data: { results: makeJobs(2), metadata: { source: 'core_feed' } } })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(2))
     expect(result.current.dataSource).toBe('core')
     expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(1)
@@ -309,7 +310,7 @@ describe('core background feed', () => {
 
   it('uses the core start response without a second feed request or polling', async () => {
     routeFetch(idleMountRoutes)
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(mockAuthenticatedFetch).toHaveBeenCalledTimes(1))
     mockAuthenticatedFetch.mockClear()
     routeFetch([
@@ -326,7 +327,7 @@ describe('core background feed', () => {
       ['/analyze/result', noStoredResult()],
       ['/analyze/start', okJson({ status: 'started' })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await act(async () => { await result.current.runAnalysis() })
     const urls = mockAuthenticatedFetch.mock.calls.map(([url]) => url)
     expect(urls.some(url => url.includes('/analyze/progress'))).toBe(false)
@@ -336,7 +337,7 @@ describe('core background feed', () => {
 
   it('an unavailable core is not represented as a successful empty feed', async () => {
     routeFetch([['/analyze/result', httpError(503)]])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.error).toBe('HTTP 503'))
   })
 
@@ -344,7 +345,7 @@ describe('core background feed', () => {
     routeFetch([
       ['/analyze/result', okJson({ available: true, source: 'local_fallback', data: { results: makeJobs(1), metadata: {} } })],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     await waitFor(() => expect(result.current.results).toHaveLength(1))
     expect(result.current.dataSource).toBe('local_fallback')
   })
@@ -362,7 +363,7 @@ describe('carga inicial solapada con una relectura', () => {
       ['/analyze/result', () => pending],
       ['/analyze/start', startResponder],
     ])
-    const { result } = renderHook(() => useAIJobMatch())
+    const { result } = renderHook(() => useAIJobMatch(), { wrapper: DismissalsProvider })
     return { result, initialLoad }
   }
 
