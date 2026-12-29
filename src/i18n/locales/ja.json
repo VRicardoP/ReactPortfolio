@@ -501,6 +501,7 @@
       "settings": "設定"
     },
     "schoolJobs": {
+      "search": "職種または学校名で検索",
       "emailSubject": "IT職への応募",
       "title": "学校求人モニター",
       "scrapeNow": "今すぐ検索",

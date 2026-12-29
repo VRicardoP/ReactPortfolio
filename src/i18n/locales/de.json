@@ -502,6 +502,7 @@
       "settings": "Einstellungen"
     },
     "schoolJobs": {
+      "search": "Nach Titel oder Schule suchen",
       "emailSubject": "Initiativbewerbung — IT-Stelle",
       "title": "Schulen-Jobmonitor",
       "scrapeNow": "Jetzt suchen",

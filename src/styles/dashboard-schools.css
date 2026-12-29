@@ -15,6 +15,12 @@
     gap: 8px;
     align-items: center;
     border-bottom: 1px solid var(--theme-border-light);
+    flex-wrap: wrap;
+}
+
+.school-jobs-toolbar .dash-input {
+    flex: 1 1 180px;
+    width: auto;
 }
 
 .school-jobs-count {

@@ -320,6 +320,7 @@
       "noCountryData": "No country data available"
     },
     "schoolJobs": {
+      "search": "Search by title or school",
       "emailSubject": "Spontaneous application — IT role",
       "title": "School Jobs Monitor",
       "scrapeNow": "Scrape now",

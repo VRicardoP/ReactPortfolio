@@ -320,6 +320,7 @@
       "noCountryData": "No hay datos de países disponibles"
     },
     "schoolJobs": {
+      "search": "Buscar por puesto o colegio",
       "emailSubject": "Solicitud espontánea — puesto de TI",
       "title": "Monitor de empleo en colegios",
       "scrapeNow": "Buscar ahora",

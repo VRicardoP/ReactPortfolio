@@ -503,6 +503,7 @@
       "settings": "Paramètres"
     },
     "schoolJobs": {
+      "search": "Rechercher par poste ou école",
       "emailSubject": "Candidature spontanée — poste informatique",
       "title": "Suivi des emplois — écoles",
       "scrapeNow": "Lancer maintenant",

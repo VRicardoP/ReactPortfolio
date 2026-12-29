@@ -2,13 +2,14 @@
 // colegios suizos vigilados: su urgencia, su relevancia para informática,
 // y botones para verla, abrir el portal, escribir por correo o descartarla.
 
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import FloatingWindow from '../Windows/FloatingWindow';
 import { WINDOW_SIZES } from '../../config/windowSizes';
 import { hrefSeguro } from '../../utils/safeUrl';
 import '../../styles/dashboard-schools.css';
+import '../../styles/dashboard-forms.css';
 
 const PUSH_THRESHOLD = 70;
 const DIGEST_THRESHOLD = 40;
@@ -61,6 +62,9 @@ const buildEmailLink = (email, subject) => email
 const getJobsPage = (school) =>
     hrefSeguro(school?.jobs_page_url) || hrefSeguro(school?.portal_url) || null;
 
+// Sin mayúsculas ni acentos: «zurich» encuentra «Zürich».
+const foldText = (text) => (text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 const SchoolJobsWindow = memo(({ initialPosition, schoolData, defaultExpanded }) => {
     const { t } = useTranslation();
     const {
@@ -82,6 +86,13 @@ const SchoolJobsWindow = memo(({ initialPosition, schoolData, defaultExpanded })
         for (const s of schools) map[s.id] = s;
         return map;
     }, [schools]);
+
+    const [search, setSearch] = useState('');
+    const query = foldText(search.trim());
+    const visibleJobs = query
+        ? jobs.filter(job => [job.title, schoolsById[job.school_id]?.name || job.school_id]
+            .some(text => foldText(text).includes(query)))
+        : jobs;
 
     return (
         <FloatingWindow
@@ -107,8 +118,18 @@ const SchoolJobsWindow = memo(({ initialPosition, schoolData, defaultExpanded })
                     >
                         {t('dashboard.schoolJobs.reload')}
                     </button>
-                    <span className="school-jobs-count">
-                        {t('dashboard.schoolJobs.count', { count: jobs.length })}
+                    <input
+                        type="search"
+                        className="dash-input"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder={t('dashboard.schoolJobs.search')}
+                        aria-label={t('dashboard.schoolJobs.search')}
+                    />
+                    <span role="status" className="school-jobs-count">
+                        {query
+                            ? t('dashboard.aiMatch.searchMatches', { count: visibleJobs.length })
+                            : t('dashboard.schoolJobs.count', { count: jobs.length })}
                     </span>
                 </div>
 
@@ -137,7 +158,13 @@ const SchoolJobsWindow = memo(({ initialPosition, schoolData, defaultExpanded })
                         </div>
                     )}
 
-                    {!error && !loading && jobs.length > 0 && (
+                    {!error && !loading && jobs.length > 0 && visibleJobs.length === 0 && (
+                        <div className="school-msg">
+                            {t('dashboard.jobBoard.noMatch')}
+                        </div>
+                    )}
+
+                    {!error && !loading && visibleJobs.length > 0 && (
                         <table className="visitors-table school-table">
                             <thead>
                                 <tr>
@@ -150,7 +177,7 @@ const SchoolJobsWindow = memo(({ initialPosition, schoolData, defaultExpanded })
                                 </tr>
                             </thead>
                             <tbody>
-                                {jobs.map((job) => {
+                                {visibleJobs.map((job) => {
                                     const school = schoolsById[job.school_id];
                                     const rscore = roleScoreNum(job.role_score);
                                     const enlaceOferta = hrefSeguro(job.url);

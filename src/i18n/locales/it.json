@@ -503,6 +503,7 @@
       "settings": "Impostazioni"
     },
     "schoolJobs": {
+      "search": "Cerca per posizione o scuola",
       "emailSubject": "Candidatura spontanea — ruolo IT",
       "title": "Monitoraggio impieghi — scuole",
       "scrapeNow": "Cerca ora",
