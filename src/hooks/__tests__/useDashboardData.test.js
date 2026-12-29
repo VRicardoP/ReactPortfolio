@@ -1,5 +1,6 @@
-import { renderHook, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { StrictMode } from 'react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useDashboardData } from '../useDashboardData'
 
 // Mock the useAuth hook to provide authenticatedFetch
@@ -235,5 +236,107 @@ describe('useDashboardData', () => {
       expect(result.current.warnings).toContain('stats')
     }, { timeout: 5000 })
     expect(result.current.warnings).toContain('testjobs')
+  })
+})
+
+// R-30: `refetch` devuelve `null` tanto si falla como si otra petición lo
+// supera; una carga superada no puede confirmar nada, ni datos ni error.
+describe('useDashboardData: cargas solapadas', () => {
+  const STATS_PATH = '/api/v1/analytics/stats'
+  const okResponse = (data) => ({ ok: true, json: () => Promise.resolve(data) })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const respondWith = (statsResponder) => {
+    mockAuthenticatedFetch.mockImplementation((url) => {
+      if (url.startsWith(STATS_PATH)) return statsResponder()
+      if (url === JOB_SOURCES_PATH) {
+        return Promise.resolve(okResponse({ sources: {}, warnings: [] }))
+      }
+      return Promise.resolve(okResponse([]))
+    })
+  }
+
+  const overlapSlowLoadWithSilentRefresh = async () => {
+    vi.useFakeTimers()
+    const pendingStats = []
+    respondWith(() => new Promise((resolve) => { pendingStats.push(resolve) }))
+
+    const { result } = renderHook(() => useDashboardData())
+    window.dispatchEvent(new Event('dashboard-data-stale'))
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(pendingStats).toHaveLength(2)
+    return { result, resolveInitial: pendingStats[0], resolveRefresh: pendingStats[1] }
+  }
+
+  it('la carga vieja que llega después no tumba el panel', async () => {
+    const { result, resolveInitial, resolveRefresh } = await overlapSlowLoadWithSilentRefresh()
+
+    await act(async () => resolveRefresh(okResponse({ total_visitors: 2 })))
+    await act(async () => resolveInitial(okResponse({ total_visitors: 1 })))
+
+    expect(result.current.stats).toEqual({ total_visitors: 2 })
+    expect(result.current.error).toBeNull()
+    expect(result.current.warnings).toEqual([])
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('la carga vieja que llega antes ni da error ni apaga la espera', async () => {
+    const { result, resolveInitial, resolveRefresh } = await overlapSlowLoadWithSilentRefresh()
+
+    await act(async () => resolveInitial(okResponse({ total_visitors: 1 })))
+    expect(result.current.error).toBeNull()
+    expect(result.current.loading).toBe(true)
+
+    await act(async () => resolveRefresh(okResponse({ total_visitors: 2 })))
+    expect(result.current.stats).toEqual({ total_visitors: 2 })
+    expect(result.current.error).toBeNull()
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('el doble montaje de StrictMode no deja error', async () => {
+    respondWith(() => Promise.resolve(okResponse({ total_visitors: 5 })))
+
+    const { result } = renderHook(() => useDashboardData(), { wrapper: StrictMode })
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.stats).toEqual({ total_visitors: 5 })
+    expect(result.current.error).toBeNull()
+    expect(result.current.warnings).toEqual([])
+  })
+
+  it('un refresco que falla conserva los datos, avisa, y el siguiente bueno lo limpia', async () => {
+    vi.useFakeTimers()
+    const refresh = async () => {
+      window.dispatchEvent(new Event('dashboard-data-stale'))
+      await act(() => vi.advanceTimersByTimeAsync(3000))
+    }
+    const respondWithTotal = (total) => mockAuthenticatedFetch.mockImplementation((url) => (
+      Promise.resolve(okResponse(url === JOB_SOURCES_PATH ? { sources: {}, warnings: [] } : { total }))
+    ))
+
+    respondWithTotal(1)
+    const { result } = renderHook(() => useDashboardData())
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(result.current.stats).toEqual({ total: 1 })
+
+    mockAuthenticatedFetch.mockRejectedValue(new Error('corte de red'))
+    await refresh()
+    expect(result.current.error).toBeNull()
+    expect(result.current.stats).toEqual({ total: 1 })
+    expect(result.current.mapData).toEqual({ total: 1 })
+    expect(result.current.chatAnalytics).toEqual({ total: 1 })
+    expect(result.current.warnings).toEqual(['stats', 'map', 'chat-analytics'])
+
+    respondWithTotal(2)
+    await refresh()
+    expect(result.current.stats).toEqual({ total: 2 })
+    expect(result.current.warnings).toEqual([])
   })
 })

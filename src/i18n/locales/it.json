@@ -555,8 +555,9 @@
       "tabFilter": "Filtro avanzato",
       "tabSaved": "Ricerche salvate"
     },
-    "sourcesUnavailable": "{{count}} fonte dati non disponibile",
-    "sourcesUnavailable_plural": "{{count}} fonti dati non disponibili"
+    "sourcesUnavailable_one": "{{count}} fonte dati non disponibile",
+    "sourcesUnavailable_many": "{{count}} fonti dati non disponibili",
+    "sourcesUnavailable_other": "{{count}} fonti dati non disponibili"
   },
   "mobile": {
     "menu": "Menu",
