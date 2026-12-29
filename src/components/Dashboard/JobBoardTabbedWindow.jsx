@@ -12,6 +12,9 @@ import JobBoardControls from './JobBoardControls';
 import TabBar from '../UI/TabBar';
 import useJobBoardControls from '../../hooks/useJobBoardControls';
 import useJobApplication from '../../hooks/useJobApplication';
+import useDismissAction from '../../hooks/useDismissAction';
+import { useDismissals } from '../../context/DismissalsContext';
+import DismissableJobList from './dismissals/DismissableJobList';
 import JobCard from './JobCard';
 
 const JobBoardTabbedWindow = memo(({ jobData, initialPosition, defaultExpanded }) => {
@@ -20,17 +23,20 @@ const JobBoardTabbedWindow = memo(({ jobData, initialPosition, defaultExpanded }
     const [activeTab, setActiveTab] = useState('all');
     const [search, setSearch] = useState('');
     const { openedIds, handleSave, savedIds } = useJobApplication();
+    const { dismissedIds } = useDismissals();
+    const dismissal = useDismissAction();
 
     // Use pre-normalized data from useDashboardData (normalized at fetch time)
-    // Reorganiza las ofertas ya normalizadas, agrupadas por fuente.
+    // Reorganiza las ofertas ya normalizadas, agrupadas por fuente y sin las descartadas.
     const normalizedBySource = useMemo(() => {
         if (!jobData) return {};
         const result = {};
         for (const source of SOURCE_KEYS) {
-            result[source] = jobData[source]?._normalized || [];
+            result[source] = (jobData[source]?._normalized || [])
+                .filter(job => !dismissedIds.has(job.vacancyId));
         }
         return result;
-    }, [jobData]);
+    }, [jobData, dismissedIds]);
 
     // Count per source for badges
     // Cuenta cuántas ofertas hay por fuente (y el total), para las etiquetas de las pestañas.
@@ -147,48 +153,53 @@ const JobBoardTabbedWindow = memo(({ jobData, initialPosition, defaultExpanded }
                 />
 
                 {/* Job list */}
-                <div className="jobboard-list">
-                    {pagedJobs.length === 0 ? (
+                <DismissableJobList
+                    className="jobboard-list"
+                    jobs={pagedJobs}
+                    total={filteredJobs.length}
+                    view={`${activeTab}|${search}|${sortBy}|${page}`}
+                    dismissal={dismissal}
+                    renderJob={(job, _index, dismissButton) => (
+                        <JobCard
+                            job={job}
+                            showSource={activeTab === 'all'}
+                            sourceStyle={{
+                                backgroundColor: `${sourceColor(job.source)}22`,
+                                color: sourceColor(job.source),
+                                borderColor: `${sourceColor(job.source)}55`,
+                            }}
+                            actions={(
+                                <>
+                                    {job.url && (
+                                        <a href={job.url} target="_blank" rel="noopener noreferrer"
+                                            className="jobboard-apply-btn">
+                                            {t('dashboard.jobBoard.viewOffer')}
+                                        </a>
+                                    )}
+                                    <button
+                                        onClick={() => handleSave(job)}
+                                        disabled={savedIds.has(job.id) || openedIds.has(job.id)}
+                                        className={`jobboard-save-btn ${savedIds.has(job.id) || openedIds.has(job.id) ? 'saved' : ''}`}
+                                    >
+                                        {savedIds.has(job.id) || openedIds.has(job.id)
+                                            ? t('dashboard.jobBoard.saved')
+                                            : t('dashboard.jobBoard.save')}
+                                    </button>
+                                    {dismissButton}
+                                </>
+                            )}
+                        />
+                    )}
+                >
+                    {pagedJobs.length === 0 && (
                         <div className="jobboard-no-results">
-                            {filteredJobs.length === 0 && currentJobs.length === 0
+                            {currentJobs.length === 0
                                 ? t('dashboard.jobBoard.noJobs')
                                 : t('dashboard.jobBoard.noMatch')
                             }
                         </div>
-                    ) : (
-                        pagedJobs.map(job => (
-                            <JobCard
-                                key={job.id}
-                                job={job}
-                                showSource={activeTab === 'all'}
-                                sourceStyle={{
-                                    backgroundColor: `${sourceColor(job.source)}22`,
-                                    color: sourceColor(job.source),
-                                    borderColor: `${sourceColor(job.source)}55`,
-                                }}
-                                actions={(
-                                    <>
-                                        {job.url && (
-                                            <a href={job.url} target="_blank" rel="noopener noreferrer"
-                                                className="jobboard-apply-btn">
-                                                {t('dashboard.jobBoard.viewOffer')}
-                                            </a>
-                                        )}
-                                        <button
-                                            onClick={() => handleSave(job)}
-                                            disabled={savedIds.has(job.id) || openedIds.has(job.id)}
-                                            className={`jobboard-save-btn ${savedIds.has(job.id) || openedIds.has(job.id) ? 'saved' : ''}`}
-                                        >
-                                            {savedIds.has(job.id) || openedIds.has(job.id)
-                                                ? t('dashboard.jobBoard.saved')
-                                                : t('dashboard.jobBoard.save')}
-                                        </button>
-                                    </>
-                                )}
-                            />
-                        ))
                     )}
-                </div>
+                </DismissableJobList>
             </div>
         </FloatingWindow>
     );

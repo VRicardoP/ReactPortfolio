@@ -6,6 +6,9 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import JobCard from '../JobCard';
+import DismissableJobList from '../dismissals/DismissableJobList';
+import useDismissAction from '../../../hooks/useDismissAction';
+import { useVisibleJobs } from '../../../context/DismissalsContext';
 
 // Advanced filter tab — multi-field aggregated search (formerly JobFilterWindow).
 // Purely presentational: filter state/logic lives in useJobFilter (passed in as `filter`),
@@ -18,9 +21,12 @@ const AdvancedFilterPanel = memo(({ filter, jobApp }) => {
     const { handleOpenOffer, openedIds } = jobApp;
 
     const {
-        filters, results, total, hasMore, loading, searched, hasFilters,
+        filters, results, total, hasMore, loading, searched, searchKey, hasFilters,
         handleFilterChange, handleSearch, handleLoadMore, handleClear, formatSalary,
     } = filter;
+    const visibleResults = useVisibleJobs(results);
+    const visibleTotal = total != null ? total - (results.length - visibleResults.length) : null;
+    const dismissal = useDismissAction();
 
     // `total` llega null cuando el núcleo central pagina "por cursor" (pide
     // "lo que viene después de este punto" en vez de "la página 3"), porque
@@ -29,9 +35,9 @@ const AdvancedFilterPanel = memo(({ filter, jobApp }) => {
     // más páginas (ver useJobFilter.js para el mismo contrato explicado).
     // Calcula el texto de "cuántos resultados hay": el número exacto si se
     // conoce, o "lo que hay cargado + un símbolo +" si no se puede contar el total.
-    const resultCountLabel = total != null
-        ? `${total}`
-        : `${results.length}${hasMore ? '+' : ''}`;
+    const resultCountLabel = visibleTotal != null
+        ? `${visibleTotal}`
+        : `${visibleResults.length}${hasMore ? '+' : ''}`;
 
     return (
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -147,37 +153,46 @@ const AdvancedFilterPanel = memo(({ filter, jobApp }) => {
             )}
 
             {/* Results list */}
-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <DismissableJobList
+                style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}
+                jobs={visibleResults}
+                total={visibleTotal}
+                view={String(searchKey)}
+                dismissal={dismissal}
+                renderJob={(job, _index, dismissButton) => (
+                    <JobCard
+                        job={job}
+                        variant="filter"
+                        formatSalary={formatSalary}
+                        actions={(
+                            <div className="dismissable-actions">
+                                {job.url && (
+                                    <button
+                                        onClick={() => handleOpenOffer(job)}
+                                        className={`jobboard-apply-btn ${openedIds.has(job.id) ? 'applied' : ''}`}
+                                    >
+                                        {openedIds.has(job.id)
+                                            ? t('dashboard.jobBoard.opened')
+                                            : t('dashboard.jobBoard.viewOffer')}
+                                    </button>
+                                )}
+                                {dismissButton}
+                            </div>
+                        )}
+                    />
+                )}
+            >
                 {!searched && (
                     <div className="dash-status-text dash-status-text--muted" style={{ padding: '30px 20px' }}>
                         {t('dashboard.jobFilter.hint')}
                     </div>
                 )}
 
-                {searched && !loading && results.length === 0 && (
+                {searched && !loading && !hasMore && visibleResults.length === 0 && (
                     <div className="dash-status-text dash-status-text--muted" style={{ padding: '30px 20px' }}>
                         {t('dashboard.jobFilter.noResults')}
                     </div>
                 )}
-
-                {results.map(job => (
-                    <JobCard
-                        key={`${job.source}-${job.id}`}
-                        job={job}
-                        variant="filter"
-                        formatSalary={formatSalary}
-                        actions={job.url && (
-                            <button
-                                onClick={() => handleOpenOffer(job)}
-                                className={`jobboard-apply-btn ${openedIds.has(job.id) ? 'applied' : ''}`}
-                            >
-                                {openedIds.has(job.id)
-                                    ? t('dashboard.jobBoard.opened')
-                                    : t('dashboard.jobBoard.viewOffer')}
-                            </button>
-                        )}
-                    />
-                ))}
 
                 {/* "Load more": follows next_cursor (core) or accumulated
                     offset (local) via handleLoadMore — never a page total. */}
@@ -194,7 +209,7 @@ const AdvancedFilterPanel = memo(({ filter, jobApp }) => {
                         }
                     </button>
                 )}
-            </div>
+            </DismissableJobList>
         </div>
     );
 });
