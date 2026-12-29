@@ -56,6 +56,14 @@ const leer = (lang) =>
 
 const tiene = (obj, clave) => clave.split('.').reduce((o, p) => o && o[p], obj) !== undefined;
 
+// Una clave con plural no existe tal cual: i18next busca `clave_<categoría>`. Se
+// exigen TODAS las categorías CLDR del idioma, no sólo alguna.
+const tieneConPlurales = (obj, clave, lang) =>
+  tiene(obj, clave) ||
+  new Intl.PluralRules(lang)
+    .resolvedOptions()
+    .pluralCategories.every((categoria) => tiene(obj, `${clave}_${categoria}`));
+
 describe('DT-184 · cobertura de claves de traducción', () => {
   const usos = clavesUsadas();
 
@@ -67,7 +75,7 @@ describe('DT-184 · cobertura de claves de traducción', () => {
     it(`${lang}.json tiene todas las claves que usa el código`, () => {
       const locale = leer(lang);
       const faltan = [...usos.entries()]
-        .filter(([clave]) => !tiene(locale, clave))
+        .filter(([clave]) => !tieneConPlurales(locale, clave, lang))
         .map(([clave, ficheros]) => `${clave}  <- ${[...ficheros].join(', ')}`);
       expect(faltan, `claves ausentes en ${lang}.json:\n${faltan.join('\n')}`).toEqual([]);
     });
